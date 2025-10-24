@@ -3,6 +3,7 @@ package no.hvl.dat152.rest.ws.main.test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
@@ -11,6 +12,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+
+import no.hvl.dat152.rest.ws.model.Order;
 
 import io.restassured.RestAssured;
 import io.restassured.response.Response;
@@ -26,6 +29,15 @@ class TestUser {
 	private UserService userService;
 	
 	private String API_ROOT = "http://localhost:8090/elibrary/api/v1";
+	
+	private User setupTestUser() {
+		User user = new User("Test", "User");
+		user = userService.saveUser(user);
+		String uniqueIsbn = "test" + System.currentTimeMillis();
+		Order order = new Order(uniqueIsbn, LocalDate.now().plusDays(14));
+		userService.createOrdersForUser(user.getUserid(), order);
+		return user;
+	}
 	
 	@DisplayName("JUnit test for @GetMapping(/users) endpoint")
 	@Test
@@ -65,8 +77,9 @@ class TestUser {
 	@DisplayName("JUnit test for @GetMapping(/users/{id}/orders) endpoint")
 	@Test
 	public void getOrdersOfUser_thenOK() {
+		User user = setupTestUser();
 		
-		Response response = RestAssured.get(API_ROOT+"/users/1/orders");
+		Response response = RestAssured.get(API_ROOT+"/users/" + user.getUserid() + "/orders");
 	    
 	    assertEquals(HttpStatus.OK.value(), response.getStatusCode());
 	    assertTrue(response.jsonPath().getList("isbn").size() > 0);
@@ -75,11 +88,14 @@ class TestUser {
 	@DisplayName("JUnit test for @GetMapping(/users/{uid}/orders/{oid}) endpoint")
 	@Test
 	public void getUserOrder_thenOK() {
+		User user = setupTestUser();
+		List<Order> orders = userService.getUserOrders(user.getUserid());
+		Long orderId = orders.get(0).getId();
 		
-		Response response = RestAssured.get(API_ROOT+"/users/1/orders/1");
+		Response response = RestAssured.get(API_ROOT+"/users/" + user.getUserid() + "/orders/" + orderId);
 	    
 	    assertEquals(HttpStatus.OK.value(), response.getStatusCode());
-	    assertEquals("1", response.jsonPath().get("id").toString());
+	    assertEquals(orderId.toString(), response.jsonPath().get("id").toString());
 	}
 	
 	@DisplayName("JUnit test for @DeleteMapping(/users/{uid}/orders/{oid}) endpoint")
@@ -112,6 +128,7 @@ class TestUser {
 	@DisplayName("JUnit test for @PostMapping(/users/{id}/orders) endpoint + HATEOAS")
 	@Test
 	public void createOrderForUser_thenOK() throws UserNotFoundException {
+		User user = setupTestUser();
 
 		// new order
 		String order = orderData();
@@ -119,14 +136,11 @@ class TestUser {
 		Response response = RestAssured.given()
 				.contentType(MediaType.APPLICATION_JSON_VALUE)
 				.body(order)
-				.post(API_ROOT+"/users/{id}/orders", "2");
-
-		List<Object> isbns = response.jsonPath().getList("isbn");
-		List<Object> hrefs = response.jsonPath().getList("links");
+				.post(API_ROOT+"/users/{id}/orders", user.getUserid());
 		
 	    assertEquals(HttpStatus.CREATED.value(), response.getStatusCode());
-	    assertTrue(isbns.contains("rstuv1540"));
-	    assertTrue(hrefs.get(0).toString().contains("href"));
+	    assertEquals("rstuv1540", response.jsonPath().get("isbn"));
+	    assertTrue(response.jsonPath().getList("links").get(0).toString().contains("href"));
 
 	}
 	

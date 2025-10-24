@@ -23,13 +23,47 @@ import no.hvl.dat152.rest.ws.repository.BookRepository;
 @Service
 public class BookService {
 
-	// TODO copy your solutions from previous tasks!
-	
+	@Autowired
+	private BookRepository bookRepository;
+
 	public Book saveBook(Book book) {
-		
-		// TODO
-		
-		return null;
-		
+		return bookRepository.save(book);
+	}
+
+	public List<Book> findAll(){
+		return (List<Book>) bookRepository.findAll();
+	}
+
+	public Book findByISBN(String isbn) throws BookNotFoundException {
+		Book book = bookRepository.findByIsbn(isbn)
+				.orElseThrow(() -> new BookNotFoundException("Book with isbn = "+isbn+" not found!"));
+		return book;
+	}
+
+	public Book updateBook(Book book, String isbn) throws UpdateBookFailedException {
+		Book existing = bookRepository.findByIsbn(isbn).orElse(null);
+		if (existing == null) throw new UpdateBookFailedException("Book with isbn: "+isbn+" not found");
+		existing.setTitle(book.getTitle());
+		existing.setAuthors(book.getAuthors());
+		return bookRepository.save(existing);
+	}
+
+	public List<Book> findAllPaginate(Pageable page){
+		Page<Book> p = bookRepository.findAll(page);
+		return p.getContent();
+	}
+
+	public java.util.Set<Author> findAuthorsOfBookByISBN(String isbn) throws BookNotFoundException{
+		Book book = findByISBN(isbn);
+		return book.getAuthors();
+	}
+
+	public void deleteById(long id) {
+		bookRepository.deleteById(id);
+	}
+
+	public void deleteByISBN(String isbn) throws BookNotFoundException{
+		Book book = findByISBN(isbn);
+		bookRepository.deleteById(book.getId());
 	}
 }

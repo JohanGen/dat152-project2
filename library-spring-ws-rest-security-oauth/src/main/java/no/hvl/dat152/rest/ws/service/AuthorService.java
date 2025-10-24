@@ -20,12 +20,42 @@ import no.hvl.dat152.rest.ws.repository.AuthorRepository;
 @Service
 public class AuthorService {
 
-	// TODO copy your solutions from previous tasks!
-	
-	public Author findById(long id) {
-		
-		// TODO
-		
-		return null;
+	@Autowired
+	private AuthorRepository authorRepository;
+
+	@Autowired
+	private no.hvl.dat152.rest.ws.repository.BookRepository bookRepository;
+
+	public Author findById(long id) throws AuthorNotFoundException {
+		Author author = authorRepository.findById((int)id)
+				.orElseThrow(()-> new AuthorNotFoundException("Author with the id: "+id+ "not found!"));
+		return author;
+	}
+
+	public Author saveAuthor(Author author) {
+		return authorRepository.save(author);
+	}
+
+	public Author updateAuthor(Author author, int id) {
+		Author existing = authorRepository.findById(id).orElse(null);
+		if (existing == null) return null;
+		existing.setFirstname(author.getFirstname());
+		existing.setLastname(author.getLastname());
+		return authorRepository.save(existing);
+	}
+
+	public List<Author> findAll(){
+		return (List<Author>) authorRepository.findAll();
+	}
+
+	public void deleteById(int id) throws AuthorNotFoundException {
+		Author author = authorRepository.findById(id)
+				.orElseThrow(() -> new AuthorNotFoundException("Author with id: "+id+" not found"));
+		authorRepository.delete(author);
+	}
+
+	public java.util.Set<Book> findBooksByAuthorId(int id){
+		java.util.List<Book> books = bookRepository.findBooksByAuthorId(id);
+		return new java.util.HashSet<>(books);
 	}
 }

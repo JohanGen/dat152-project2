@@ -25,6 +25,9 @@ public class BookService {
 
 	@Autowired
 	private BookRepository bookRepository;
+    
+	@Autowired
+	private AuthorService authorService;
 	
 	
 	public Book saveBook(Book book) {
@@ -49,13 +52,40 @@ public class BookService {
 	}
 	
 	// TODO public Book updateBook(Book book, String isbn)
+
+	public Book updateBook(Book book, String isbn) throws UpdateBookFailedException {
+		Book existing = bookRepository.findByIsbn(isbn).orElse(null);
+		if (existing == null) throw new UpdateBookFailedException("Book with isbn: "+isbn+" not found");
+		existing.setTitle(book.getTitle());
+		existing.setAuthors(book.getAuthors());
+		return bookRepository.save(existing);
+	}
 	
 	// TODO public List<Book> findAllPaginate(Pageable page)
+
+	public List<Book> findAllPaginate(Pageable page){
+		Page<Book> p = bookRepository.findAll(page);
+		return p.getContent();
+	}
 	
 	// TODO public Set<Author> findAuthorsOfBookByISBN(String isbn)
+
+	public Set<Author> findAuthorsOfBookByISBN(String isbn) throws BookNotFoundException{
+		Book book = findByISBN(isbn);
+		return book.getAuthors();
+	}
 	
 	// TODO public void deleteById(long id)
+
+	public void deleteById(long id) {
+		bookRepository.deleteById(id);
+	}
 	
 	// TODO public void deleteByISBN(String isbn) 
+
+	public void deleteByISBN(String isbn) throws BookNotFoundException{
+		Book book = findByISBN(isbn);
+		bookRepository.deleteById(book.getId());
+	}
 	
 }

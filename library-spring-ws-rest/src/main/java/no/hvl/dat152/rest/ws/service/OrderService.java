@@ -40,11 +40,32 @@ public class OrderService {
 	}
 	
 	// TODO public void deleteOrder(Long id)
-	
+
+	public void deleteOrder(Long id) {
+		orderRepository.findById(id).ifPresentOrElse(o -> orderRepository.deleteById(id), () -> {});
+	}
+    
 	// TODO public List<Order> findAllOrders()
-	
+
+	public List<Order> findAllOrders(){
+		return (List<Order>) orderRepository.findAll();
+	}
+
 	// TODO public List<Order> findByExpiryDate(LocalDate expiry, Pageable page)
-	
+
+	public List<Order> findByExpiryDate(LocalDate expiry, Pageable page) {
+		Page<Order> p = orderRepository.findByExpiryBefore(expiry, page);
+		return p.getContent();
+	}
+
 	// TODO public Order updateOrder(Order order, Long id)
+
+	public Order updateOrder(Order order, Long id) {
+		Order existing = orderRepository.findById(id).orElse(null);
+		if (existing == null) return null;
+		existing.setIsbn(order.getIsbn());
+		existing.setExpiry(order.getExpiry());
+		return orderRepository.save(existing);
+	}
 
 }

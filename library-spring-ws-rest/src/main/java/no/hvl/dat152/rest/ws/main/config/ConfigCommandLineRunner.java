@@ -44,10 +44,19 @@ class ConfigCommandLineRunner implements CommandLineRunner  {
   
   @Override
   public void run(String... args) throws Exception {
-	  
-	  authorRepository.saveAll(createDefaultAuthors());
-	  bookRepository.saveAll(creatDefaultBooks());
-	  userRepository.saveAll(createDefaultUsersPlusOrders());
+	  // Avoid duplicate inserts when tests or app restart reuse the same in-memory DB.
+	  // Make the seeder idempotent: only populate when tables are empty.
+	  if (authorRepository.count() == 0) {
+		  authorRepository.saveAll(createDefaultAuthors());
+	  }
+
+	  if (bookRepository.count() == 0) {
+		  bookRepository.saveAll(creatDefaultBooks());
+	  }
+
+	  if (userRepository.count() == 0) {
+		  userRepository.saveAll(createDefaultUsersPlusOrders());
+	  }
    
   }
   

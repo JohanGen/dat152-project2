@@ -30,8 +30,38 @@ public class OrderService {
 
 	@Autowired
 	private OrderRepository orderRepository;
-	
-	// TODO copy your solutions from previous tasks!
+    
+	public Order saveOrder(Order order) {
+		order = orderRepository.save(order);
+		return order;
+	}
+    
+	public Order findOrder(Long id) throws OrderNotFoundException {
+		Order order = orderRepository.findById(id)
+				.orElseThrow(()-> new OrderNotFoundException("Order with id: "+id+" not found in the order list!"));
+		return order;
+	}
+
+	public void deleteOrder(Long id) {
+		orderRepository.findById(id).ifPresentOrElse(o -> orderRepository.deleteById(id), () -> {});
+	}
+
+	public List<Order> findAllOrders(){
+		return (List<Order>) orderRepository.findAll();
+	}
+
+	public List<Order> findOrdersByExpiryDate(LocalDate expiry, Pageable page) {
+		Page<Order> p = orderRepository.findByExpiryBefore(expiry, page);
+		return p.getContent();
+	}
+
+	public Order updateOrder(Order order, Long id) {
+		Order existing = orderRepository.findById(id).orElse(null);
+		if (existing == null) return null;
+		existing.setIsbn(order.getIsbn());
+		existing.setExpiry(order.getExpiry());
+		return orderRepository.save(existing);
+	}
 	
 
 }

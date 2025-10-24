@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import no.hvl.dat152.rest.ws.exceptions.AuthorNotFoundException;
 import no.hvl.dat152.rest.ws.model.Author;
 import no.hvl.dat152.rest.ws.model.Book;
+import no.hvl.dat152.rest.ws.repository.BookRepository;
 import no.hvl.dat152.rest.ws.repository.AuthorRepository;
 
 /**
@@ -22,6 +23,9 @@ public class AuthorService {
 
 	@Autowired
 	private AuthorRepository authorRepository;
+    
+	@Autowired
+	private BookRepository bookRepository;
 		
 	
 	public Author findById(int id) throws AuthorNotFoundException {
@@ -33,16 +37,38 @@ public class AuthorService {
 	}
 	
 	// TODO public saveAuthor(Author author)
+	public Author saveAuthor(Author author) {
+		return authorRepository.save(author);
+	}
 		
 	
 	// TODO public Author updateAuthor(Author author, int id)
+	public Author updateAuthor(Author author, int id) {
+		Author existing = authorRepository.findById(id).orElse(null);
+		if (existing == null) return null;
+		existing.setFirstname(author.getFirstname());
+		existing.setLastname(author.getLastname());
+		return authorRepository.save(existing);
+	}
 		
 	
 	// TODO public List<Author> findAll()
+	public List<Author> findAll(){
+		return (List<Author>) authorRepository.findAll();
+	}
 	
 	
 	// TODO public void deleteById(int id) throws AuthorNotFoundException 
+	public void deleteById(int id) throws AuthorNotFoundException {
+		Author author = authorRepository.findById(id)
+			.orElseThrow(() -> new AuthorNotFoundException("Author with id: "+id+" not found"));
+		authorRepository.delete(author);
+	}
 
 	
 	// TODO public Set<Book> findBooksByAuthorId(int id)
+	public Set<Book> findBooksByAuthorId(int id){
+		List<Book> books = bookRepository.findBooksByAuthorId(id);
+		return new java.util.HashSet<>(books);
+	}
 }

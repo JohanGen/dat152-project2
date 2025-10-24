@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import org.springframework.hateoas.RepresentationModel;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -115,5 +116,11 @@ public class Order extends RepresentationModel<Order>{
     public String toString() {
         return "Order [isbn=" + isbn + ", expiry=" + expiry  + "]";
     }
-	
+
+	// Ensure JSON contains a 'links' array for tests expecting it
+	@JsonProperty("links")
+	public java.util.List<org.springframework.hateoas.Link> getJsonLinks() {
+		return super.getLinks().toList();
+	}
+	 
 }
